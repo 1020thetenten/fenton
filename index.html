@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fenton Growth Tracker — บันทึกการเจริญเติบโตทารกเกิดก่อนกำหนด</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12242e; --ink2:#3c5560; --line:#d6e0e2; --line2:#e8eef0;
+  --bg:#f3f6f5; --panel:#ffffff; --soft:#eef3f2;
+  --teal:#0e6e6e; --teal-d:#0a5252; --sky:#2b7fb8;
+  --male:#2b7fb8; --female:#c85b8f;
+  --p50:#0e6e6e; --band:#0e6e6e;
+  --warn:#b26a00; --warnbg:#fdf4e3;
+  --danger:#b23a48;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'Sarabun',-apple-system,'Segoe UI','Noto Sans Thai',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit;font-size:14px}
+.mono{font-family:var(--mono)}
+
+/* ---- layout ---- */
+.app{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:18px 18px 14px;border-bottom:1px solid var(--line2)}
+.brand .logo{display:flex;align-items:center;gap:9px}
+.brand .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--teal),var(--sky));position:relative;flex:0 0 auto}
+.brand .mark::after{content:"";position:absolute;inset:6px 6px 6px 6px;border-radius:4px;border:1.5px solid rgba(255,255,255,.85);border-top:none;border-right:none;transform:rotate(0)}
+.brand .mark svg{position:absolute;inset:0}
+.brand h1{font-size:15px;line-height:1.2}
+.brand .sub{font-size:11px;color:var(--ink2);margin-top:2px}
+.babylist{flex:1;overflow:auto;padding:10px}
+.babylist .hd{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);padding:6px 8px}
+.baby-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:9px;margin-bottom:3px;border:1px solid transparent}
+.baby-item:hover{background:var(--soft)}
+.baby-item.active{background:var(--soft);border-color:var(--line)}
+.baby-item .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.baby-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.baby-item .meta{font-size:11px;color:var(--ink2)}
+.side .foot{padding:10px;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:6px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal-d);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+
+.main{padding:22px 26px 60px;max-width:1100px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:70vh;text-align:center;color:var(--ink2)}
+.empty .big{font-size:19px;color:var(--ink);font-weight:600;margin:14px 0 4px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.card h2 .tag{font-size:11px;font-weight:500;color:var(--ink2);border:1px solid var(--line);padding:2px 7px;border-radius:20px}
+
+.grid-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px 14px}
+label.fl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2);font-weight:500}
+label.fl input,label.fl select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);background:#fff;width:100%}
+label.fl input:focus,label.fl select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,110,110,.1)}
+.ga-pair{display:flex;gap:6px;align-items:center}
+.ga-pair input{width:100%}
+.ga-pair span{font-size:12px;color:var(--ink2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:8px 14px;font-size:13px;color:var(--ink2);font-weight:500}
+.seg button.on[data-sex="male"]{background:var(--male);color:#fff}
+.seg button.on[data-sex="female"]{background:var(--female);color:#fff}
+
+.babyhdr{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.babyhdr .who h2{font-size:20px}
+.babyhdr .who .line{font-size:13px;color:var(--ink2);margin-top:3px}
+.babyhdr .who .line b{color:var(--ink);font-weight:600}
+.pill{display:inline-block;font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600}
+.pill.male{background:rgba(43,127,184,.12);color:var(--male)}
+.pill.female{background:rgba(200,91,143,.12);color:var(--female)}
+
+table.meas{width:100%;border-collapse:collapse;font-size:13px}
+table.meas th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);font-weight:600;padding:7px 8px;border-bottom:1.5px solid var(--line)}
+table.meas td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+table.meas td .p{font-size:10.5px;color:var(--ink2);font-family:var(--mono)}
+table.meas tr:hover td{background:#fafcfc}
+table.meas td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.addrow td{padding:8px}
+.addrow input{border:1px solid var(--line);border-radius:7px;padding:6px 7px;width:100%;font-family:var(--mono)}
+.addrow input:focus{outline:none;border-color:var(--teal)}
+.rowdel{color:var(--ink2);border:none;background:none;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
+.rowdel:hover{color:var(--danger);background:#fbeef0}
+
+/* ---- charts ---- */
+.charttabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.charttabs button{border:1px solid var(--line);background:#fff;padding:7px 13px;border-radius:20px;font-size:13px;font-weight:500;color:var(--ink2)}
+.charttabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chartwrap{position:relative;border:1px solid var(--line2);border-radius:12px;background:#fff;padding:10px}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.chartbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+.chk input{accent-color:var(--teal)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:16px;height:0;border-top:2px dashed var(--band);display:inline-block}
+.legend i.solid{border-top-style:solid}
+.legend i.pt{width:9px;height:9px;border-radius:50%;border:none;background:var(--teal)}
+
+.note{background:var(--warnbg);border:1px solid #f0dcae;color:#7a4d00;border-radius:10px;padding:10px 13px;font-size:12.5px;display:flex;gap:9px;align-items:flex-start}
+.note svg{flex:0 0 auto;margin-top:1px}
+.note a{color:var(--teal);font-weight:600}
+
+.exports{display:flex;gap:9px;flex-wrap:wrap}
+
+/* overlay modal */
+.modal-bg{position:fixed;inset:0;background:rgba(10,25,30,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal{background:#fff;border-radius:16px;max-width:820px;width:100%;max-height:92vh;overflow:auto;padding:22px 24px}
+.modal h2{font-size:17px;margin-bottom:6px}
+.modal .desc{font-size:13px;color:var(--ink2);margin-bottom:16px}
+.calib-stage{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f7faf9}
+.calib-stage canvas{cursor:crosshair}
+.calib-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}
+.steps{display:flex;gap:8px;margin:10px 0 6px;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
+.steps b{color:var(--teal)}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;z-index:80;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+
+.footer{color:var(--ink2);font-size:11.5px;text-align:center;padding:24px 10px;line-height:1.6}
+
+/* responsive */
+@media(max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+  .babylist{max-height:220px}
+  .main{padding:16px}
+}
+
+/* ---- print A4 ---- */
+.print-only{display:none}
+@media print{
+  @page{size:A4 portrait;margin:11mm}
+  body{background:#fff;font-size:11px}
+  .side,.no-print,.exports,.addrow,.charttabs,.chartbar,.card>.grid-form input,.rowdel{display:none !important}
+  .app{display:block}
+  .main{max-width:none;padding:0}
+  .card{border:none;padding:0;margin:0 0 10px;break-inside:avoid}
+  .card h2{font-size:13px}
+  .print-only{display:block}
+  .chartwrap{border:none;padding:0}
+  table.meas th{font-size:9px}
+  table.meas td{font-size:10.5px}
+  .print-charts{display:flex;flex-direction:column;gap:8px}
+  .print-charts img{width:100%;border:1px solid #ddd;border-radius:6px}
+  .babyhdr{border-bottom:1.5px solid var(--ink);padding-bottom:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="side no-print">
+    <div class="brand">
+      <div class="logo">
+        <div class="mark"><svg viewBox="0 0 30 30"><polyline points="6,22 12,16 17,19 24,8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div>
+          <h1>Fenton Tracker</h1>
+          <div class="sub">การเจริญเติบโตทารกเกิดก่อนกำหนด</div>
+        </div>
+      </div>
+    </div>
+    <div class="babylist">
+      <div class="hd">ทารกในระบบ</div>
+      <div id="babyList"></div>
+    </div>
+    <div class="foot">
+      <button class="btn primary" onclick="newBaby()">+ เพิ่มทารก</button>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm" style="flex:1" onclick="backupData()" title="สำรองข้อมูลทั้งหมดเป็นไฟล์">สำรอง</button>
+        <button class="btn sm" style="flex:1" onclick="document.getElementById('restoreFile').click()" title="กู้คืนจากไฟล์สำรอง">กู้คืน</button>
+      </div>
+      <input type="file" id="restoreFile" accept="application/json" style="display:none" onchange="restoreData(event)">
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
+
+<script>
+/* =========================================================================
+   Fenton Growth Tracker — single-file clinical app
+   - บันทึกหลายคน (localStorage), คำนวณ PMA อัตโนมัติ
+   - เส้นอ้างอิงในตัว = แบบจำลองโดยประมาณจากค่ามัธยฐาน Fenton 2013 (ติดป้ายชัด)
+   - โหมดซ้อนกราฟ Fenton ทางการ (fentongrowth.ca) + คาลิเบรต -> จุดตกบนเส้นจริง
+   - Export: พิมพ์/PDF A4, Word (มีรูปกราฟ), Excel (มีรูปกราฟ+ตาราง)
+   ลิขสิทธิ์: LMS ของ Fenton 2013 เป็น licensed data — แอพนี้ไม่ทำซ้ำ LMS
+   เส้นในตัวเป็นเพียงแบบจำลองเพื่อดูแนวโน้ม โปรดยืนยันค่าจริงจากกราฟ/เครื่องคำนวณ Fenton
+   ========================================================================= */
+
+/* ---------- storage shim (localStorage -> memory fallback) ---------- */
+const store=(()=>{
+  let mem={}; let ok=true;
+  try{const k='__t';localStorage.setItem(k,'1');localStorage.removeItem(k);}catch(e){ok=false;}
+  return {
+    get(k){ try{return ok?localStorage.getItem(k):mem[k];}catch(e){return mem[k];} },
+    set(k,v){ try{ok?localStorage.setItem(k,v):(mem[k]=v);}catch(e){mem[k]=v;} },
+    persistent(){return ok;}
+  };
+})();
+
+/* ---------- Fenton 2013 approximate reference (median arrays, wk 22..50) ----------
+   หมายเหตุ: ค่ามัธยฐานประมาณจาก Fenton 2013; เปอร์เซ็นไทล์อื่นสร้างจากแบบจำลอง
+   (weight: lognormal CV≈0.135, length/hc: CV คงที่) — สำหรับ "ดูแนวโน้ม" เท่านั้น */
+const WK0=22, WK1=50;
+const MED={
+ male:{
+  weight:[0.49,0.56,0.64,0.74,0.86,0.99,1.13,1.29,1.46,1.65,1.87,2.10,2.34,2.56,2.76,2.98,3.20,3.40,3.57,3.72,3.86,4.00,4.15,4.30,4.48,4.66,4.85,5.04,5.24],
+  length:[27.4,28.9,30.4,31.9,33.4,34.9,36.4,37.8,39.2,40.6,42.0,43.3,44.6,45.8,46.9,48.0,49.0,49.5,49.9,50.6,51.2,51.7,52.2,52.6,53.0,53.4,53.8,54.2,54.6],
+  hc:[19.2,20.3,21.4,22.5,23.6,24.7,25.8,26.9,27.9,28.9,29.9,30.8,31.7,32.5,33.2,33.9,34.4,34.6,34.8,35.2,35.5,35.8,36.1,36.4,36.6,36.8,37.0,37.2,37.4]
+ },
+ female:{
+  weight:[0.47,0.54,0.61,0.71,0.82,0.94,1.08,1.23,1.40,1.58,1.78,2.00,2.22,2.44,2.64,2.85,3.06,3.26,3.44,3.60,3.74,3.88,4.02,4.18,4.35,4.53,4.72,4.91,5.11],
+  length:[27.0,28.5,30.0,31.5,32.9,34.4,35.8,37.2,38.6,40.0,41.3,42.6,43.9,45.1,46.2,47.2,48.2,48.8,49.3,50.0,50.6,51.1,51.6,52.1,52.5,52.9,53.3,53.7,54.1],
+  hc:[19.0,20.1,21.2,22.3,23.3,24.4,25.5,26.5,27.5,28.5,29.4,30.3,31.2,32.0,32.7,33.4,33.9,34.1,34.3,34.7,35.0,35.3,35.6,35.9,36.1,36.3,36.5,36.7,36.9]
+ }
+};
+const CV={weight:0.135,length:0.042,hc:0.040};
+const PCTS=[{k:'p3',z:-1.8808,lbl:'3'},{k:'p10',z:-1.2816,lbl:'10'},{k:'p50',z:0,lbl:'50'},{k:'p90',z:1.2816,lbl:'90'},{k:'p97',z:1.8808,lbl:'97'}];
+function medAt(sex,metric,week){
+  const a=MED[sex][metric];
+  let w=Math.max(WK0,Math.min(WK1,week));
+  const i=Math.max(0,Math.min(a.length-2,Math.floor(w)-WK0));
+  const f=w-(WK0+i);
+  return a[i]+(a[i+1]-a[i])*f;
+}
+function refVal(sex,metric,week,z){
+  const m=medAt(sex,metric,week);
+  return metric==='weight'? m*Math.exp(z*CV.weight) : m*(1+z*CV[metric]);
+}
+function normCdf(z){ // Abramowitz-Stegin
+  const t=1/(1+0.2316419*Math.abs(z));
+  const d=0.3989423*Math.exp(-z*z/2);
+  let p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return z>0?1-p:p;
+}
+function estPct(sex,metric,week,value){ // value: weight in kg, else cm
+  if(value==null||isNaN(value))return null;
+  const m=medAt(sex,metric,week);
+  let z = metric==='weight' ? Math.log(value/m)/CV.weight : (value/m-1)/CV[metric];
+  const p=normCdf(z)*100;
+  return {z:z, p:p};
+}
+
+/* ---------- metrics meta ---------- */
+const METRICS={
+  weight:{label:'น้ำหนัก', unit:'กก.', axis:'น้ำหนัก (กก.)', ymin:0.3, ymax:5.6, color:'#0e6e6e', toKg:v=>v/1000, fromDisp:g=>g/1000, dispUnit:'ก.'},
+  length:{label:'ความยาว', unit:'ซม.', axis:'ความยาว (ซม.)', ymin:25, ymax:58, color:'#2b7fb8', toKg:v=>v, fromDisp:v=>v, dispUnit:'ซม.'},
+  hc:{label:'รอบศีรษะ', unit:'ซม.', axis:'รอบศีรษะ (ซม.)', ymin:18, ymax:40, color:'#c85b8f', toKg:v=>v, fromDisp:v=>v, dispUnit:'ซม.'}
+};
+
+/* ---------- state ---------- */
+let DB={babies:[]};
+let curId=null;
+let curMetric='weight';
+let showRef=true;
+function load(){ try{DB=JSON.parse(store.get('fenton_db')||'{"babies":[]}');}catch(e){DB={babies:[]};} if(!DB.babies)DB.babies=[]; }
+function save(){ store.set('fenton_db',JSON.stringify(DB)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function curBaby(){ return DB.babies.find(b=>b.id===curId)||null; }
+
+/* ---------- PMA helpers ---------- */
+function gaDecimal(b){ return (b.gaW||0)+((b.gaD||0)/7); }
+function pmaDecimal(b,m){
+  if(m.pmaW!=null && m.pmaW!=='' && !isNaN(m.pmaW)) return parseFloat(m.pmaW)+((parseFloat(m.pmaD)||0)/7);
+  const dol = dolOf(b,m);
+  if(dol==null) return null;
+  return gaDecimal(b)+dol/7;
+}
+function dolOf(b,m){
+  if(m.dol!=null && m.dol!=='' && !isNaN(m.dol)) return parseInt(m.dol);
+  if(b.dob && m.date){ const d=(new Date(m.date)-new Date(b.dob))/86400000; if(!isNaN(d)) return Math.round(d); }
+  return null;
+}
+function wkFmt(dec){ if(dec==null||isNaN(dec))return '—'; let w=Math.floor(dec); let d=Math.round((dec-w)*7); if(d===7){w++;d=0;} return w+'<sup>+'+d+'</sup>'; }
+function wkFmtPlain(dec){ if(dec==null||isNaN(dec))return '—'; let w=Math.floor(dec); let d=Math.round((dec-w)*7); if(d===7){w++;d=0;} return w+'+'+d; }
+
+/* ---------- CRUD ---------- */
+function newBaby(){
+  const b={id:uid(),name:'ทารกใหม่',hn:'',sex:'male',gaW:30,gaD:0,dob:'',meas:[],overlays:{}};
+  DB.babies.push(b); curId=b.id; save(); render();
+  setTimeout(()=>{const el=document.querySelector('#f_name'); if(el){el.focus();el.select();}},50);
+}
+function delBaby(id){
+  const b=DB.babies.find(x=>x.id===id); if(!b)return;
+  if(!confirm('ลบข้อมูลของ "'+b.name+'" ทั้งหมด? (ย้อนกลับไม่ได้)'))return;
+  DB.babies=DB.babies.filter(x=>x.id!==id);
+  if(curId===id) curId=DB.babies[0]?DB.babies[0].id:null;
+  save(); render();
+}
+function updBaby(field,val){ const b=curBaby(); if(!b)return; b[field]=val; save(); softRefresh(); }
+function addMeas(){
+  const b=curBaby(); if(!b)return;
+  const g=id=>document.getElementById(id).value.trim();
+  const date=g('m_date'), dol=g('m_dol'), w=g('m_w'), l=g('m_l'), h=g('m_h'), note=g('m_note');
+  if(!date && !dol){ toast('ใส่ "วันที่" หรือ "DOL" อย่างน้อยหนึ่งช่อง'); return; }
+  if(!w && !l && !h){ toast('ใส่ค่าวัดอย่างน้อยหนึ่งค่า'); return; }
+  b.meas.push({id:uid(),date,dol,pmaW:'',pmaD:'',w:w?parseFloat(w):null,l:l?parseFloat(l):null,h:h?parseFloat(h):null,note});
+  sortMeas(b); save(); render();
+}
+function delMeas(mid){ const b=curBaby(); if(!b)return; b.meas=b.meas.filter(m=>m.id!==mid); save(); render(); }
+function sortMeas(b){
+  b.meas.sort((a,c)=>{ const pa=pmaDecimal(b,a), pc=pmaDecimal(b,c); if(pa==null)return 1; if(pc==null)return -1; return pa-pc; });
+}
+
+/* ---------- render ---------- */
+function render(){ renderSide(); renderMain(); }
+function softRefresh(){ renderSide(); drawAll(); renderHeaderLine(); }
+
+function renderSide(){
+  const el=document.getElementById('babyList');
+  if(!DB.babies.length){ el.innerHTML='<div style="padding:10px;color:var(--ink2);font-size:12.5px">ยังไม่มีทารก กด “+ เพิ่มทารก”</div>'; return; }
+  el.innerHTML=DB.babies.map(b=>{
+    const col=b.sex==='male'?'var(--male)':'var(--female)';
+    return `<div class="baby-item ${b.id===curId?'active':''}" onclick="selBaby('${b.id}')">
+      <span class="dot" style="background:${col}"></span>
+      <div class="nm">${esc(b.name||'—')}<div class="meta">${b.hn?('HN '+esc(b.hn)+' · '):''}GA ${b.gaW}<sup>+${b.gaD}</sup> · ${b.meas.length} จุด</div></div>
+    </div>`;
+  }).join('');
+}
+function selBaby(id){ curId=id; render(); }
+
+function renderMain(){
+  const m=document.getElementById('main');
+  const b=curBaby();
+  if(!b){
+    m.innerHTML=`<div class="empty">
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#9fb4b8" stroke-width="1.4"><path d="M3 3v18h18"/><path d="M6 15l4-5 4 3 4-7"/></svg>
+      <div class="big">เริ่มบันทึกการเจริญเติบโต</div>
+      <div>เพิ่มทารกคนแรกเพื่อเริ่มพล็อตกราฟ Fenton แยกรายบุคคล</div>
+      <div style="margin-top:16px"><button class="btn primary" onclick="newBaby()">+ เพิ่มทารก</button></div>
+    </div>`;
+    return;
+  }
+  m.innerHTML = headerHtml(b)+infoCardHtml(b)+measCardHtml(b)+chartCardHtml(b)+exportCardHtml()+footerHtml();
+  drawAll();
+}
+
+function headerHtml(b){
+  const cls=b.sex==='male'?'male':'female';
+  const sexTh=b.sex==='male'?'ชาย':'หญิง';
+  return `<div class="babyhdr">
+    <div class="who">
+      <h2>${esc(b.name||'—')} <span class="pill ${cls}">${sexTh}</span></h2>
+      <div class="line" id="hdrline">${headerLineInner(b)}</div>
+    </div>
+    <div class="no-print" style="display:flex;gap:8px">
+      <button class="btn sm danger" onclick="delBaby('${b.id}')">ลบทารก</button>
+    </div>
+  </div>`;
+}
+function headerLineInner(b){
+  return `<b>GA แรกเกิด</b> ${b.gaW}<sup>+${b.gaD}</sup> สัปดาห์${b.hn?` · <b>HN</b> ${esc(b.hn)}`:''}${b.dob?` · <b>เกิด</b> ${esc(b.dob)}`:''} · <b>บันทึก</b> ${b.meas.length} ครั้ง`;
+}
+function renderHeaderLine(){ const b=curBaby(); const el=document.getElementById('hdrline'); if(b&&el)el.innerHTML=headerLineInner(b); }
+
+function infoCardHtml(b){
+  return `<div class="card no-print">
+    <h2>ข้อมูลทารก <span class="tag">ตั้งค่าแยกรายคน</span></h2>
+    <div class="grid-form">
+      <label class="fl">ชื่อ / รหัสอ้างอิง
+        <input id="f_name" value="${esc(b.name)}" oninput="updBaby('name',this.value)"></label>
+      <label class="fl">HN
+        <input id="f_hn" value="${esc(b.hn)}" oninput="updBaby('hn',this.value)"></label>
+      <label class="fl">เพศ
+        <div class="seg" style="margin-top:1px">
+          <button data-sex="male" class="${b.sex==='male'?'on':''}" onclick="updBaby('sex','male');render()">ชาย</button>
+          <button data-sex="female" class="${b.sex==='female'?'on':''}" onclick="updBaby('sex','female');render()">หญิง</button>
+        </div></label>
+      <label class="fl">GA แรกเกิด (สัปดาห์<sup>+</sup>วัน)
+        <div class="ga-pair">
+          <input type="number" min="22" max="42" value="${b.gaW}" oninput="updBaby('gaW',parseInt(this.value)||0)"><span>+</span>
+          <input type="number" min="0" max="6" value="${b.gaD}" oninput="updBaby('gaD',parseInt(this.value)||0)">
+        </div></label>
+      <label class="fl">วันเกิด (สำหรับคำนวณ DOL อัตโนมัติ)
+        <input type="date" value="${esc(b.dob)}" oninput="updBaby('dob',this.value)"></label>
+    </div>
+    <div style="font-size:11.5px;color:var(--ink2);margin-top:10px">
+      PMA = GA แรกเกิด + DOL &nbsp;·&nbsp; ถ้าใส่วันเกิด + วันที่วัด ระบบจะคำนวณ DOL ให้อัตโนมัติ (หรือกรอก DOL เองก็ได้)
+    </div>
+  </div>`;
+}
+
+function measCardHtml(b){
+  sortMeas(b);
+  const rows=b.meas.map(m=>{
+    const dol=dolOf(b,m), pma=pmaDecimal(b,m);
+    const pmaW=pma!=null?Math.floor(pma):null;
+    const cell=(val,metric)=>{
+      if(val==null||val==='')return '<td class="num">—</td>';
+      let plotV = metric==='weight'? val/1000 : val;
+      let est = pma!=null? estPct(b.sex,metric,pma,plotV):null;
+      let ptxt = est? `<div class="p">≈P${fmtP(est.p)}</div>`:'';
+      let disp = metric==='weight'? Math.round(val) : val;
+      return `<td class="num">${disp}${ptxt}</td>`;
+    };
+    return `<tr>
+      <td class="num">${m.date?esc(m.date):'—'}</td>
+      <td class="num">${dol!=null?dol:'—'}</td>
+      <td class="num" style="font-weight:600;color:var(--ink)">${wkFmt(pma)}</td>
+      ${cell(m.w,'weight')}${cell(m.l,'length')}${cell(m.h,'hc')}
+      <td style="font-size:12px;color:var(--ink2)">${esc(m.note||'')}</td>
+      <td class="no-print"><button class="rowdel" onclick="delMeas('${m.id}')" title="ลบแถว">×</button></td>
+    </tr>`;
+  }).join('');
+  return `<div class="card">
+    <h2>บันทึกการวัด <span class="tag">${b.meas.length} ครั้ง</span></h2>
+    <div style="overflow-x:auto">
+    <table class="meas">
+      <thead><tr>
+        <th>วันที่</th><th>DOL<br><span style="font-weight:400;text-transform:none">วัน</span></th>
+        <th>PMA<br><span style="font-weight:400;text-transform:none">สัปดาห์<sup>+</sup>วัน</span></th>
+        <th>น้ำหนัก<br><span style="font-weight:400;text-transform:none">กรัม</span></th>
+        <th>ความยาว<br><span style="font-weight:400;text-transform:none">ซม.</span></th>
+        <th>รอบศีรษะ<br><span style="font-weight:400;text-transform:none">ซม.</span></th>
+        <th>หมายเหตุ</th><th class="no-print"></th>
+      </tr></thead>
+      <tbody>${rows|| ''}
+      <tr class="addrow no-print">
+        <td><input type="date" id="m_date"></td>
+        <td><input type="number" id="m_dol" placeholder="วัน"></td>
+        <td style="color:var(--ink2);font-size:11px;text-align:center">อัตโนมัติ</td>
+        <td><input type="number" id="m_w" placeholder="กรัม" step="1"></td>
+        <td><input type="number" id="m_l" placeholder="ซม." step="0.1"></td>
+        <td><input type="number" id="m_h" placeholder="ซม." step="0.1"></td>
+        <td><input type="text" id="m_note" placeholder="—"></td>
+        <td><button class="btn sm primary" onclick="addMeas()">เพิ่ม</button></td>
+      </tr>
+      </tbody>
+    </table></div>
+    <div style="font-size:11px;color:var(--ink2);margin-top:8px">≈P = เปอร์เซ็นไทล์โดยประมาณจากแบบจำลอง Fenton 2013 (ดูแนวโน้ม) — ยืนยันค่าจริงจากกราฟทางการ</div>
+  </div>`;
+}
+
+function chartCardHtml(b){
+  const ov=b.overlays&&b.overlays[curMetric];
+  return `<div class="card">
+    <h2>กราฟ Fenton <span class="tag">${METRICS[curMetric].label} · ${b.sex==='male'?'ชาย':'หญิง'}</span></h2>
+    <div class="charttabs no-print">
+      ${Object.keys(METRICS).map(k=>`<button class="${k===curMetric?'on':''}" onclick="setMetric('${k}')">${METRICS[k].label}</button>`).join('')}
+    </div>
+    <div class="chartwrap"><canvas id="chart"></canvas></div>
+    <div class="chartbar no-print">
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <label class="chk"><input type="checkbox" ${showRef?'checked':''} onchange="showRef=this.checked;drawAll()"> แสดงเส้นอ้างอิงในตัว</label>
+        ${ov?`<span class="chk" style="color:var(--teal)">✓ ซ้อนกราฟทางการอยู่ <button class="btn sm" onclick="clearOverlay()">ลบภาพซ้อน</button></span>`
+             :`<button class="btn sm" onclick="openOverlay()">＋ ซ้อนกราฟ Fenton ทางการ</button>`}
+      </div>
+      <div class="legend">
+        <span><i class="pt"></i> ค่าที่วัด</span>
+        <span><i class="solid"></i> P50</span>
+        <span><i></i> P10 / P90</span>
+        <span><i></i> P3 / P97</span>
+      </div>
+    </div>
+    <div class="note" style="margin-top:12px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      <div>เส้นอ้างอิงในตัวเป็น <b>แบบจำลองโดยประมาณ</b> จากค่ามัธยฐาน Fenton 2013 (LMS ฉบับจริงเป็นข้อมูลมีลิขสิทธิ์). เพื่อความแม่นยำเชิงคลินิก แนะนำ <b>“ซ้อนกราฟ Fenton ทางการ”</b> (ดาวน์โหลดฟรีที่ <a href="https://fentongrowth.ca" target="_blank" rel="noopener">fentongrowth.ca</a>) หรือยืนยัน z-score/percentile ที่ <a href="https://peditools.org/fenton2013/" target="_blank" rel="noopener">peditools.org</a>.</div>
+    </div>
+    <div class="print-only print-charts" id="printCharts"></div>
+  </div>`;
+}
+
+function exportCardHtml(){
+  return `<div class="card no-print">
+    <h2>ส่งออก / พิมพ์</h2>
+    <div class="exports">
+      <button class="btn primary" onclick="printReport()">🖨️ พิมพ์ / บันทึก PDF (A4)</button>
+      <button class="btn" onclick="exportWord()">📄 Word (.doc) พร้อมกราฟ</button>
+      <button class="btn" onclick="exportExcel()">📊 Excel (.xlsx) กราฟ + ตาราง</button>
+      <button class="btn" onclick="exportPNG()">🖼️ บันทึกกราฟ (PNG)</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--ink2);margin-top:10px">
+      Word/PDF/PNG ใช้งานออฟไลน์ได้ทันที · Excel ต้องต่อเน็ตครั้งแรกเพื่อโหลดไลบรารีสร้างไฟล์
+    </div>
+  </div>`;
+}
+function footerHtml(){
+  return `<div class="footer">
+    ข้อมูลบันทึกไว้ในเครื่องนี้เท่านั้น (${store.persistent()?'localStorage — คงอยู่หลังปิดหน้า':'โหมดชั่วคราว — เปิดไฟล์โดยตรง/deploy เพื่อให้ข้อมูลคงอยู่'}). ใช้ “สำรอง/กู้คืน” เพื่อย้ายเครื่อง.<br>
+    อ้างอิง: Fenton TR, Kim JH. BMC Pediatr. 2013;13:59 (open-access, CC-BY). เครื่องมือนี้เพื่อช่วยบันทึก/ติดตาม ไม่ทดแทนการตัดสินใจทางคลินิก.
+  </div>`;
+}
+
+/* ---------- metric switch ---------- */
+function setMetric(k){ curMetric=k; renderMain(); }
+
+/* ---------- CHART DRAWING ---------- */
+function drawAll(){
+  const cv=document.getElementById('chart'); if(!cv)return;
+  const cssW=cv.parentElement.clientWidth-20;
+  const cssH=Math.max(340,Math.min(460,cssW*0.62));
+  drawChartTo(cv,cssW,cssH,curMetric,window.devicePixelRatio||1);
+  // print images (all three) — render offscreen at 2x
+  const pc=document.getElementById('printCharts');
+  if(pc){ pc.innerHTML=''; Object.keys(METRICS).forEach(k=>{ const img=chartImage(k,1000,620); const im=new Image(); im.src=img; pc.appendChild(im); }); }
+}
+function chartImage(metric,w,h){
+  const off=document.createElement('canvas');
+  drawChartTo(off,w,h,metric,2);
+  return off.toDataURL('image/png');
+}
+function drawChartTo(canvas,cssW,cssH,metric,dpr){
+  const b=curBaby(); if(!b)return;
+  canvas.width=Math.round(cssW*dpr); canvas.height=Math.round(cssH*dpr);
+  canvas.style.width=cssW+'px'; canvas.style.height=(canvas===document.getElementById('chart')?cssH+'px':'');
+  const ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,cssW,cssH);
+
+  const M=METRICS[metric];
+  const pad={l:52,r:16,t:34,b:40};
+  const pw=cssW-pad.l-pad.r, ph=cssH-pad.t-pad.b;
+  const ov=b.overlays&&b.overlays[metric];
+
+  // title
+  ctx.fillStyle='#12242e'; ctx.font='600 14px Sarabun, sans-serif'; ctx.textBaseline='top';
+  ctx.fillText(`${M.label} — ${b.sex==='male'?'เพศชาย':'เพศหญิง'}  (${esc(b.name||'')})`,pad.l,8);
+
+  // collect baby points (PMA, value)
+  const pts=[];
+  b.meas.forEach(m=>{
+    const pma=pmaDecimal(b,m); if(pma==null)return;
+    let raw = metric==='weight'?m.w:(metric==='length'?m.l:m.h);
+    if(raw==null||raw==='')return;
+    let val = metric==='weight'? raw/1000 : raw;
+    pts.push({x:pma,y:val});
+  });
+
+  if(ov){ drawOverlayMode(ctx,cssW,cssH,pad,ov,pts,M); return; }
+
+  // ----- built-in axes -----
+  const xMin=WK0,xMax=WK1;
+  let yMin=M.ymin,yMax=M.ymax;
+  // auto-expand y to include points
+  pts.forEach(p=>{ if(p.y<yMin)yMin=Math.floor(p.y*10)/10; if(p.y>yMax)yMax=Math.ceil(p.y*10)/10; });
+  const X=x=>pad.l+(x-xMin)/(xMax-xMin)*pw;
+  const Y=y=>pad.t+(1-(y-yMin)/(yMax-yMin))*ph;
+
+  // grid
+  ctx.strokeStyle='#eef3f2'; ctx.lineWidth=1; ctx.fillStyle='#8aa0a4'; ctx.font='10px "IBM Plex Mono", monospace';
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  for(let w=xMin;w<=xMax;w+=2){ const px=X(w); ctx.beginPath();ctx.moveTo(px,pad.t);ctx.lineTo(px,pad.t+ph);ctx.stroke(); ctx.fillText(w,px,pad.t+ph+6); }
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  const yStep=niceStep(yMin,yMax);
+  for(let y=Math.ceil(yMin/yStep)*yStep;y<=yMax+1e-9;y+=yStep){ const py=Y(y); ctx.strokeStyle='#eef3f2';ctx.beginPath();ctx.moveTo(pad.l,py);ctx.lineTo(pad.l+pw,py);ctx.stroke(); ctx.fillStyle='#8aa0a4'; ctx.fillText(metric==='weight'?y.toFixed(1):y.toFixed(0),pad.l-7,py); }
+  // axis labels
+  ctx.save();ctx.fillStyle='#3c5560';ctx.font='11px Sarabun, sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('PMA (สัปดาห์)',pad.l+pw/2,cssH-4);
+  ctx.translate(12,pad.t+ph/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='top';ctx.fillText(M.axis,0,0);ctx.restore();
+  // frame
+  ctx.strokeStyle='#d6e0e2';ctx.lineWidth=1;ctx.strokeRect(pad.l,pad.t,pw,ph);
+
+  // reference curves
+  if(showRef){
+    PCTS.forEach(p=>{
+      ctx.beginPath();
+      for(let w=xMin;w<=xMax;w+=0.5){ const v=refVal(b.sex,metric,w,p.z); const px=X(w),py=Y(v); if(w===xMin)ctx.moveTo(px,py);else ctx.lineTo(px,py); }
+      const isMid=p.k==='p50';
+      ctx.strokeStyle=isMid?M.color:'rgba(14,110,110,.55)';
+      ctx.globalAlpha=isMid?0.9:0.5;
+      ctx.lineWidth=isMid?2:1.2;
+      ctx.setLineDash(isMid?[]:(p.k==='p3'||p.k==='p97'?[2,3]:[5,4]));
+      ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+      // label at right
+      const v=refVal(b.sex,metric,xMax,p.z); ctx.fillStyle=isMid?M.color:'#7f9497'; ctx.font='9px "IBM Plex Mono", monospace';
+      ctx.textAlign='left';ctx.textBaseline='middle'; ctx.fillText('P'+p.lbl,X(xMax)+2,Y(v));
+    });
+  }
+  drawBabyLine(ctx,pts,X,Y,M.color);
+}
+
+function drawOverlayMode(ctx,cssW,cssH,pad,ov,pts,M){
+  const img=overlayImgCache[ov.imgKey];
+  const drawn=(im)=>{
+    // fit image into plot area preserving aspect
+    const availW=cssW-pad.l-pad.r, availH=cssH-pad.t-pad.b;
+    const s=Math.min(availW/im.width, availH/im.height);
+    const dw=im.width*s, dh=im.height*s;
+    const ox=pad.l+(availW-dw)/2, oy=pad.t+(availH-dh)/2;
+    ctx.drawImage(im,ox,oy,dw,dh);
+    // calibration: data->image-pixel (in image natural coords) -> displayed
+    // ov.p0=(px,py) at (x0,y0); ov.p1 at (x1,y1) in image natural pixels
+    const toX=dx=> ox + (ov.p0.px + (dx-ov.x0)/(ov.x1-ov.x0)*(ov.p1.px-ov.p0.px))*s;
+    const toY=dy=> oy + (ov.p0.py + (dy-ov.y0)/(ov.y1-ov.y0)*(ov.p1.py-ov.p0.py))*s;
+    // plot points
+    ctx.lineWidth=2; ctx.strokeStyle=M.color; ctx.beginPath();
+    pts.forEach((p,i)=>{ const px=toX(p.x),py=toY(p.y); if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py); });
+    ctx.stroke();
+    pts.forEach(p=>{ const px=toX(p.x),py=toY(p.y);
+      ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fillStyle='#fff';ctx.fill();
+      ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.lineWidth=2;ctx.strokeStyle=M.color;ctx.stroke();
+      ctx.beginPath();ctx.arc(px,py,2,0,7);ctx.fillStyle=M.color;ctx.fill();
+    });
+    ctx.fillStyle='#0e6e6e';ctx.font='600 11px Sarabun, sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.fillText('ซ้อนบนกราฟ Fenton ทางการ (คาลิเบรตแล้ว)',pad.l,cssH-16);
+  };
+  if(img&&img.complete&&img.width){ drawn(img); }
+  else { const im=new Image(); overlayImgCache[ov.imgKey]=im; im.onload=()=>drawAll(); im.src=ov.data; }
+}
+
+function drawBabyLine(ctx,pts,X,Y,color){
+  if(!pts.length)return;
+  ctx.lineWidth=2;ctx.strokeStyle=color;ctx.beginPath();
+  pts.forEach((p,i)=>{ const px=X(p.x),py=Y(p.y); if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py); });
+  ctx.stroke();
+  pts.forEach(p=>{ const px=X(p.x),py=Y(p.y);
+    ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fillStyle='#fff';ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();
+    ctx.beginPath();ctx.arc(px,py,2,0,7);ctx.fillStyle=color;ctx.fill();
+  });
+}
+function niceStep(min,max){ const r=max-min; const raw=r/6; const p=Math.pow(10,Math.floor(Math.log10(raw))); const n=raw/p; let s; if(n<1.5)s=1;else if(n<3)s=2;else if(n<7)s=5;else s=10; return s*p; }
+
+/* ---------- OVERLAY (calibrate official chart) ---------- */
+let overlayImgCache={};
+let calib={img:null,data:null,imgKey:null,clicks:[],naturalW:0,naturalH:0};
+function openOverlay(){
+  const b=curBaby(); if(!b)return;
+  const root=document.getElementById('modalRoot');
+  root.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()">
+   <div class="modal">
+     <h2>ซ้อนกราฟ Fenton ทางการ — ${METRICS[curMetric].label} (${b.sex==='male'?'ชาย':'หญิง'})</h2>
+     <div class="desc">โหลดไฟล์กราฟ Fenton ทางการ (ดาวน์โหลดฟรีที่ fentongrowth.ca — เลือกกราฟให้ตรง เพศ + ชนิดค่าวัด) แล้วคาลิเบรต 2 จุด เพื่อให้ค่าที่วัดตกลงบนเส้นจริงอย่างแม่นยำ</div>
+     <input type="file" accept="image/*" id="ovFile" class="btn" onchange="ovLoad(event)">
+     <div class="steps" id="ovSteps" style="display:none">
+       ขั้นตอน: <b>1)</b> กรอกค่าแกนของ “จุดล่างซ้าย” และ “จุดบนขวา” → <b>2)</b> คลิกบนภาพตามจุดนั้น (2 ครั้ง)
+     </div>
+     <div class="calib-grid" id="ovAxes" style="display:none">
+       <label class="fl">จุดล่างซ้าย — PMA (สัปดาห์)<input type="number" id="c_x0" value="24"></label>
+       <label class="fl">จุดล่างซ้าย — ${METRICS[curMetric].axis}<input type="number" id="c_y0" step="any" value="${METRICS[curMetric].ymin}"></label>
+       <label class="fl">จุดบนขวา — PMA (สัปดาห์)<input type="number" id="c_x1" value="42"></label>
+       <label class="fl">จุดบนขวา — ${METRICS[curMetric].axis}<input type="number" id="c_y1" step="any" value="${curMetric==='weight'?4:(curMetric==='length'?54:37)}"></label>
+     </div>
+     <div class="calib-stage" id="ovStage" style="display:none"><canvas id="calCanvas"></canvas></div>
+     <div id="ovClickInfo" style="font-size:12px;color:var(--ink2);margin-top:8px;display:none"></div>
+     <div style="display:flex;gap:9px;justify-content:flex-end;margin-top:16px">
+       <button class="btn" onclick="closeModal()">ยกเลิก</button>
+       <button class="btn" onclick="ovReset()" id="ovResetBtn" style="display:none">ล้างจุดคลิก</button>
+       <button class="btn primary" id="ovSaveBtn" style="display:none" onclick="ovSave()">บันทึกการซ้อน</button>
+     </div>
+   </div></div>`;
+  calib={img:null,data:null,imgKey:null,clicks:[],naturalW:0,naturalH:0};
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+function ovLoad(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ const im=new Image(); im.onload=()=>{
+      calib.img=im; calib.data=r.result; calib.naturalW=im.width; calib.naturalH=im.height;
+      document.getElementById('ovSteps').style.display='';
+      document.getElementById('ovAxes').style.display='';
+      document.getElementById('ovStage').style.display='';
+      document.getElementById('ovClickInfo').style.display='';
+      document.getElementById('ovResetBtn').style.display='';
+      drawCal();
+  }; im.src=r.result; };
+  r.readAsDataURL(f);
+}
+let calScale=1,calOx=0,calOy=0;
+function drawCal(){
+  const cv=document.getElementById('calCanvas'); const im=calib.img; if(!cv||!im)return;
+  const maxW=740; const s=Math.min(1,maxW/im.width); calScale=s;
+  cv.width=im.width*s; cv.height=im.height*s; cv.style.width='100%'; cv.style.height='auto';
+  const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height); ctx.drawImage(im,0,0,cv.width,cv.height);
+  calib.clicks.forEach((c,i)=>{ const px=c.px*s,py=c.py*s;
+    ctx.strokeStyle=i===0?'#0e6e6e':'#c85b8f';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px-9,py);ctx.lineTo(px+9,py);ctx.moveTo(px,py-9);ctx.lineTo(px,py+9);ctx.stroke();
+    ctx.fillStyle=i===0?'#0e6e6e':'#c85b8f';ctx.font='bold 12px sans-serif';ctx.fillText(i===0?'① ล่างซ้าย':'② บนขวา',px+11,py-4);
+  });
+  cv.onclick=(ev)=>{ if(calib.clicks.length>=2)return; const rect=cv.getBoundingClientRect();
+    const px=(ev.clientX-rect.left)/rect.width*im.width; const py=(ev.clientY-rect.top)/rect.height*im.height;
+    calib.clicks.push({px,py}); updClickInfo(); drawCal(); };
+  updClickInfo();
+}
+function updClickInfo(){
+  const el=document.getElementById('ovClickInfo'); if(!el)return;
+  const n=calib.clicks.length;
+  el.innerHTML = n===0?'คลิกที่ตำแหน่ง <b>① จุดล่างซ้าย</b> บนภาพ':
+                 n===1?'คลิกที่ตำแหน่ง <b>② จุดบนขวา</b> บนภาพ':
+                 '✓ คลิกครบ 2 จุดแล้ว — กด “บันทึกการซ้อน”';
+  document.getElementById('ovSaveBtn').style.display = n>=2?'':'none';
+}
+function ovReset(){ calib.clicks=[]; drawCal(); document.getElementById('ovSaveBtn').style.display='none'; }
+function ovSave(){
+  const b=curBaby(); if(!b||calib.clicks.length<2)return;
+  const g=id=>parseFloat(document.getElementById(id).value);
+  const x0=g('c_x0'),y0=g('c_y0'),x1=g('c_x1'),y1=g('c_y1');
+  if([x0,y0,x1,y1].some(v=>isNaN(v))||x0===x1||y0===y1){ toast('กรอกค่าแกนให้ครบและไม่ซ้ำกัน'); return; }
+  const key='ov_'+b.id+'_'+curMetric;
+  b.overlays=b.overlays||{};
+  b.overlays[curMetric]={imgKey:key,data:calib.data,x0,y0,x1,y1,p0:calib.clicks[0],p1:calib.clicks[1]};
+  const im=new Image(); overlayImgCache[key]=im; im.onload=()=>drawAll(); im.src=calib.data;
+  save(); closeModal(); renderMain(); toast('ซ้อนกราฟทางการเรียบร้อย ✓');
+}
+function clearOverlay(){ const b=curBaby(); if(!b||!b.overlays)return; delete b.overlays[curMetric]; save(); renderMain(); }
+
+/* ---------- EXPORTS ---------- */
+function fname(ext){ const b=curBaby(); const n=(b?.name||'baby').replace(/[^\wก-๙ \-]/g,'').trim().replace(/\s+/g,'_'); return `Fenton_${n}_${new Date().toISOString().slice(0,10)}.${ext}`; }
+
+function exportPNG(){
+  const img=chartImage(curMetric,1200,740); const a=document.createElement('a'); a.href=img; a.download=fname('png').replace('.png','_'+curMetric+'.png'); a.click();
+}
+function printReport(){ drawAll(); setTimeout(()=>window.print(),120); }
+
+function measRowsForDoc(b){
+  sortMeas(b);
+  return b.meas.map(m=>{
+    const dol=dolOf(b,m),pma=pmaDecimal(b,m);
+    const pv=(v,metric)=>{ if(v==null||v==='')return '—'; let plot=metric==='weight'?v/1000:v; const e=pma!=null?estPct(b.sex,metric,pma,plot):null; const d=metric==='weight'?Math.round(v):v; return d+(e?` (≈P${fmtP(e.p)})`:''); };
+    return `<tr><td>${m.date||'—'}</td><td>${dol!=null?dol:'—'}</td><td>${wkFmtPlain(pma)}</td><td>${pv(m.w,'weight')}</td><td>${pv(m.l,'length')}</td><td>${pv(m.h,'hc')}</td><td>${esc(m.note||'')}</td></tr>`;
+  }).join('');
+}
+
+function exportWord(){
+  const b=curBaby(); if(!b)return;
+  const imgs=Object.keys(METRICS).map(k=>chartImage(k,980,600));
+  const head=`<div style="border-bottom:2px solid #0e6e6e;padding-bottom:8px;margin-bottom:12px">
+     <div style="font-size:20px;font-weight:bold;color:#0e6e6e">Fenton Growth Chart — ${esc(b.name||'')}</div>
+     <div style="font-size:12px;color:#333;margin-top:4px">เพศ: ${b.sex==='male'?'ชาย':'หญิง'} &nbsp;|&nbsp; GA แรกเกิด: ${b.gaW}+${b.gaD} สัปดาห์ ${b.hn?'&nbsp;|&nbsp; HN: '+esc(b.hn):''} ${b.dob?'&nbsp;|&nbsp; วันเกิด: '+esc(b.dob):''}</div>
+   </div>`;
+  const chartsHtml=imgs.map((src,i)=>`<div style="margin-bottom:10px"><img src="${src}" style="width:100%;max-width:680px;border:1px solid #ccc"/></div>`).join('');
+  const table=`<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:11px;margin-top:6px">
+     <tr style="background:#eef3f2"><th>วันที่</th><th>DOL</th><th>PMA</th><th>น้ำหนัก(ก.)</th><th>ยาว(ซม.)</th><th>รอบศีรษะ(ซม.)</th><th>หมายเหตุ</th></tr>
+     ${measRowsForDoc(b)}</table>`;
+  const disc=`<div style="font-size:10px;color:#777;margin-top:12px">อ้างอิง: Fenton TR, Kim JH. BMC Pediatr 2013;13:59. เส้น/percentile ในภาพเป็นแบบจำลองโดยประมาณ ควรยืนยันจากกราฟ Fenton ทางการ (fentongrowth.ca).</div>`;
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">
+    <style>@page{size:A4 portrait;margin:1.5cm} body{font-family:'Sarabun','TH Sarabun New',sans-serif}</style></head>
+    <body>${head}<h3 style="color:#0e6e6e;font-size:14px">กราฟการเจริญเติบโต</h3>${chartsHtml}<h3 style="color:#0e6e6e;font-size:14px">ตารางบันทึก</h3>${table}${disc}</body></html>`;
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  dl(blob,fname('doc'));
+}
+
+async function exportExcel(){
+  const b=curBaby(); if(!b)return;
+  toast('กำลังสร้างไฟล์ Excel…');
+  try{
+    const ExcelJS=await loadExcelJS();
+    const wb=new ExcelJS.Workbook(); const ws=wb.addWorksheet('Growth');
+    ws.columns=[{header:'วันที่',width:12},{header:'DOL',width:7},{header:'PMA',width:9},{header:'น้ำหนัก(ก.)',width:12},{header:'ยาว(ซม.)',width:10},{header:'รอบศีรษะ(ซม.)',width:13},{header:'≈P น้ำหนัก',width:11},{header:'≈P ยาว',width:9},{header:'≈P รอบศีรษะ',width:12},{header:'หมายเหตุ',width:20}];
+    ws.getRow(1).font={bold:true}; ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEF3F2'}};
+    ws.insertRow(1,[`Fenton Growth — ${b.name||''}  | เพศ:${b.sex==='male'?'ชาย':'หญิง'} | GA ${b.gaW}+${b.gaD} | HN ${b.hn||'-'} | เกิด ${b.dob||'-'}`]);
+    ws.getRow(1).font={bold:true,size:13,color:{argb:'FF0E6E6E'}}; ws.mergeCells('A1:J1');
+    sortMeas(b);
+    b.meas.forEach(m=>{
+      const dol=dolOf(b,m),pma=pmaDecimal(b,m);
+      const epc=(v,k)=>{ if(v==null||v==='')return ''; const val=k==='weight'?v/1000:v; const e=pma!=null?estPct(b.sex,k,pma,val):null; return e?('P'+fmtP(e.p)):''; };
+      ws.addRow([m.date||'',dol!=null?dol:'',wkFmtPlain(pma),m.w!=null?Math.round(m.w):'',m.l??'',m.h??'',epc(m.w,'weight'),epc(m.l,'length'),epc(m.h,'hc'),m.note||'']);
+    });
+    // charts sheet with images
+    const cs=wb.addWorksheet('Charts');
+    let row=1;
+    for(const k of Object.keys(METRICS)){
+      const dataUrl=chartImage(k,980,600);
+      const id=wb.addImage({base64:dataUrl,extension:'png'});
+      cs.getCell(`A${row}`).value=METRICS[k].label; cs.getCell(`A${row}`).font={bold:true,size:12,color:{argb:'FF0E6E6E'}};
+      cs.addImage(id,{tl:{col:0,row:row},ext:{width:600,height:368}});
+      row+=22;
+    }
+    const buf=await wb.xlsx.writeBuffer();
+    dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname('xlsx'));
+    toast('บันทึก Excel เรียบร้อย ✓');
+  }catch(err){
+    console.error(err);
+    // fallback: data-only via SheetJS
+    try{
+      const XLSX=await loadSheetJS();
+      const b2=curBaby(); const rows=[['วันที่','DOL','PMA','น้ำหนัก(ก.)','ยาว(ซม.)','รอบศีรษะ(ซม.)','หมายเหตุ']];
+      sortMeas(b2); b2.meas.forEach(m=>{const dol=dolOf(b2,m),pma=pmaDecimal(b2,m);rows.push([m.date||'',dol!=null?dol:'',wkFmtPlain(pma),m.w!=null?Math.round(m.w):'',m.l??'',m.h??'',m.note||'']);});
+      const ws=XLSX.utils.aoa_to_sheet(rows); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Growth');
+      XLSX.writeFile(wb,fname('xlsx'));
+      toast('บันทึก Excel (เฉพาะตาราง) — กราฟใส่ไม่ได้เพราะออฟไลน์');
+    }catch(e2){ toast('สร้าง Excel ไม่สำเร็จ ใช้ Word/PDF แทนได้'); }
+  }
+}
+function loadExcelJS(){ return new Promise((res,rej)=>{ if(window.ExcelJS)return res(window.ExcelJS);
+  const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+  s.onload=()=>res(window.ExcelJS); s.onerror=rej; document.head.appendChild(s); }); }
+function loadSheetJS(){ return new Promise((res,rej)=>{ if(window.XLSX)return res(window.XLSX);
+  const s=document.createElement('script'); s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  s.onload=()=>res(window.XLSX); s.onerror=rej; document.head.appendChild(s); }); }
+
+/* ---------- backup / restore ---------- */
+function backupData(){ dl(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}),'fenton_backup_'+new Date().toISOString().slice(0,10)+'.json'); }
+function restoreData(e){ const f=e.target.files[0]; if(!f)return; const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.babies)throw 0; if(!confirm('แทนที่ข้อมูลทั้งหมดด้วยไฟล์นี้?'))return; DB=d; overlayImgCache={}; curId=DB.babies[0]?DB.babies[0].id:null; save(); render(); toast('กู้คืนข้อมูลเรียบร้อย ✓'); }catch(x){ toast('ไฟล์ไม่ถูกต้อง'); } };
+  r.readAsText(f); e.target.value='';
+}
+
+/* ---------- utils ---------- */
+function dl(blob,name){ const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000); }
+function esc(s){ return (s==null?'':''+s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtP(p){ if(p==null)return '—'; if(p<1)return '<1'; if(p>99)return '>99'; return Math.round(p); }
+let toastT;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+
+window.addEventListener('resize',()=>{ if(curBaby())drawAll(); });
+
+/* ---------- boot ---------- */
+load();
+if(DB.babies.length) curId=DB.babies[0].id;
+render();
+</script>
+</body>
+</html>
